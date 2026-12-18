@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Holo Workstation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{--ac:#5ee7ff;--am:#ffb938;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:#03080e;color:#d3f1ff;font-family:Rajdhani,system-ui,sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1);opacity:.3;filter:grayscale(1) contrast(1.3) brightness(.9) sepia(1) hue-rotate(150deg) saturate(3)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(94,231,255,.05) 0 1px,transparent 1px 4px)}
+.hud{position:fixed;z-index:2}
+#top{top:calc(14px + var(--sa));left:calc(18px + var(--sl))}
+#top h1{margin:0;font-size:1.3rem;letter-spacing:.14em;color:var(--ac);white-space:nowrap}
+#st{font-family:"Share Tech Mono",monospace;font-size:.85rem;color:var(--am);margin-top:4px;max-width:min(46ch,60vw)}
+#models{top:calc(96px + var(--sa));left:calc(18px + var(--sl));display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - 200px);overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+button{font:inherit;font-weight:500;color:#d3f1ff;background:rgba(5,16,26,.75);border:1px solid rgba(94,231,255,.4);padding:6px 14px;min-height:40px;cursor:pointer;text-align:left;backdrop-filter:blur(4px)}
+button:hover,button:focus-visible,button.on{border-color:var(--ac);color:var(--ac);outline:none;box-shadow:0 0 10px rgba(94,231,255,.3)}
+button:disabled{opacity:.5}
+#start{top:calc(14px + var(--sa));right:calc(18px + var(--sr));font-size:1.1rem;padding:8px 20px}
+#keyBtn{top:calc(62px + var(--sa));right:calc(18px + var(--sr))}
+#help{display:none;top:calc(106px + var(--sa));right:calc(10px + var(--sr))}
+#guide{right:calc(18px + var(--sr));bottom:calc(18px + var(--sb));width:250px;display:flex;flex-direction:column;gap:6px}
+.g{background:rgba(5,16,26,.75);border:1px solid rgba(94,231,255,.3);padding:6px 12px;font-size:.95rem}
+.g b{color:var(--ac)}
+#cmd{left:calc(18px + var(--sl));right:calc(280px + var(--sr));bottom:calc(18px + var(--sb));max-width:640px;display:flex;gap:6px}
+#cmd input{flex:1;min-width:0;font:inherit;font-size:16px;color:#d3f1ff;background:rgba(5,16,26,.85);border:1px solid rgba(94,231,255,.5);padding:9px 12px}
+#cmd input:focus-visible,#keybox input:focus-visible{outline:1px solid var(--ac)}
+#keybox{z-index:3;top:calc(110px + var(--sa));right:calc(18px + var(--sr));display:none;flex-direction:column;gap:6px;background:rgba(5,16,26,.95);border:1px solid rgba(94,231,255,.4);padding:10px;width:min(92vw,340px);font-size:.9rem}
+#keybox input{font:inherit;font-size:16px;padding:8px;background:#000;color:#d3f1ff;border:1px solid rgba(94,231,255,.4)}
+#gest{left:calc(18px + var(--sl));bottom:calc(72px + var(--sb));font-family:"Share Tech Mono",monospace;color:var(--ac);font-size:1.05rem;text-shadow:0 0 8px var(--ac)}
+@media (max-width:900px),(max-height:520px){
+  #top{left:calc(10px + var(--sl))}
+  #top h1{font-size:1.05rem}
+  #st{font-size:.74rem;max-width:calc(100vw - 150px);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  #start{right:calc(10px + var(--sr));padding:8px 12px;font-size:1rem}
+  #keyBtn{right:calc(10px + var(--sr));top:calc(58px + var(--sa))}
+  #help{display:block}
+  #models{top:auto;bottom:calc(64px + var(--sb));left:calc(10px + var(--sl));right:calc(10px + var(--sr));flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}
+  #models button{flex:none;white-space:nowrap}
+  #cmd{left:calc(10px + var(--sl));right:calc(10px + var(--sr));bottom:calc(10px + var(--sb));max-width:none}
+  #gest{left:50%;transform:translateX(-50%);bottom:calc(112px + var(--sb));font-size:.95rem;white-space:nowrap}
+  #guide{display:none;left:calc(10px + var(--sl));right:calc(10px + var(--sr));bottom:calc(112px + var(--sb));width:auto;background:rgba(5,16,26,.95);padding:8px;z-index:3;max-height:60dvh;overflow-y:auto;touch-action:pan-y}
+  #guide.open{display:flex}
+  #keybox{top:calc(58px + var(--sa));left:calc(10px + var(--sl));right:calc(10px + var(--sr));width:auto}
+}
+@media (max-height:520px){#top h1{font-size:.95rem}#st{-webkit-line-clamp:2}#help{top:calc(58px + var(--sa));right:calc(90px + var(--sr))}#keyBtn{top:calc(58px + var(--sa))}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="gl"></canvas>
+<canvas id="hand"></canvas>
+
+<div class="hud" id="top"><h1>HOLO WORKSTATION</h1><div id="st">Press Start camera to control the hologram with your hands. Mouse works too.</div></div>
+<form class="hud" id="cmd"><input id="prompt" type="text" placeholder="Tell the AI what to build: cone, human body, armor…" aria-label="What should the hologram show?" autocomplete="off"><button type="button" id="mic">Mic</button><button type="submit" id="go">Create</button></form>
+<button class="hud" id="keyBtn">AI key</button>
+<button class="hud" id="help" aria-expanded="false">Help</button>
+<div class="hud" id="keybox"><label for="key">Anthropic API key (stored only in this browser)</label><input id="key" type="password" autocomplete="off" placeholder="sk-ant-…"><button type="button" id="keysave">Save key</button></div>
+<div class="hud" id="gest"></div>
+<button class="hud" id="start">Start camera</button>
+<div class="hud" id="models"></div>
+<div class="hud" id="guide">
+  <div class="g"><b>Pinch + move</b> grab and rotate</div>
+  <div class="g"><b>Pinch with both hands</b> spread to zoom, twist to roll</div>
+  <div class="g"><b>Closed fist</b> next hologram</div>
+  <div class="g"><b>Type or speak</b> the AI builds anything</div>
+  <div class="g"><b>Mouse or touch</b> drag to rotate, wheel or two fingers to zoom</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=s=>document.querySelector(s);
+const hc=$('#hand'),hx=hc.getContext('2d');
+const R=new THREE.WebGLRenderer({canvas:$('#gl'),alpha:true,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,50);C.position.z=4.2;
+function size(){const a=innerWidth/innerHeight;R.setSize(innerWidth,innerHeight);C.aspect=a;C.position.z=Math.min(8,Math.max(4.2,3.6/a));C.updateProjectionMatrix();hc.width=innerWidth;hc.height=innerHeight}
+size();addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));
+
+/* hologram materials and builders */
+const LM=()=>new THREE.LineBasicMaterial({color:0x5ee7ff,transparent:true,opacity:.75,blending:THREE.AdditiveBlending});
+const PM=()=>new THREE.PointsMaterial({color:0xbff6ff,size:.035,transparent:true,blending:THREE.AdditiveBlending});
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const holo=g=>{const o=new THREE.Group();o.add(new THREE.LineSegments(new THREE.WireframeGeometry(g),LM()),new THREE.Points(g,PM()));return o};
+const lines=p=>new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p),LM());
+const dots=p=>new THREE.Points(new THREE.BufferGeometry().setFromPoints(p),PM());
+
+const MODELS={
+  'Globe'(){const o=new THREE.Group(),p=[],N=48;
+    for(let i=0;i<12;i++){const a=i/12*Math.PI;for(let j=0;j<N;j++)[j,j+1].forEach(k=>{const t=k/N*2*Math.PI;p.push(V3(Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a)))})}
+    for(let l=1;l<8;l++){const f=l/8*Math.PI,y=Math.cos(f),r=Math.sin(f);for(let j=0;j<N;j++)[j,j+1].forEach(k=>{const t=k/N*2*Math.PI;p.push(V3(r*Math.cos(t),y,r*Math.sin(t)))})}
+    const d=[];for(let i=0;i<500;i++){const u=Math.random()*2-1,t=Math.random()*6.283,r=Math.sqrt(1-u*u);d.push(V3(1.08*r*Math.cos(t),1.08*u,1.08*r*Math.sin(t)))}
+    o.add(lines(p),dots(d));return o},
+  'Arc reactor'(){const o=new THREE.Group();
+    o.add(holo(new THREE.TorusGeometry(1.1,.16,10,40)),holo(new THREE.TorusGeometry(.65,.05,8,32)),holo(new THREE.IcosahedronGeometry(.3,1)));
+    const p=[];for(let i=0;i<10;i++){const a=i/10*6.283;p.push(V3(Math.cos(a)*.7,Math.sin(a)*.7,0),V3(Math.cos(a)*1.0,Math.sin(a)*1.0,0))}
+    o.add(lines(p));return o},
+  'Knot'(){return holo(new THREE.TorusKnotGeometry(.8,.25,140,10))},
+  'DNA'(){const o=new THREE.Group(),p=[],q=[],N=64;
+    const A=i=>{const t=i/N*4*Math.PI;return V3(Math.cos(t),(i/N-.5)*3.2,Math.sin(t))},B=i=>{const a=A(i);return V3(-a.x,a.y,-a.z)};
+    for(let i=0;i<N;i++){p.push(A(i),A(i+1),B(i),B(i+1));if(i%3===0)p.push(A(i),B(i));q.push(A(i),B(i))}
+    o.add(lines(p),dots(q));o.scale.setScalar(.9);return o},
+  'Crystal'(){const o=new THREE.Group();o.add(holo(new THREE.IcosahedronGeometry(1.2,1)),holo(new THREE.OctahedronGeometry(.7,0)));return o}
+};
+let obj=null,cur='';
+const names=Object.keys(MODELS);
+function show(n){const o=MODELS[n]();if(obj)S.remove(obj);cur=n;obj=o;S.add(obj);document.querySelectorAll('#models button').forEach(b=>b.classList.toggle('on',b.textContent===n))}
+names.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>show(n);$('#models').append(b)});
+const next=()=>{const k=Object.keys(MODELS);show(k[(k.indexOf(cur)+1)%k.length])};
+show(names[0]);
+
+/* AI modeler: text -> JSON parts -> hologram */
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let KEY=lsGet('holo_key');
+const say=t=>{$('#st').textContent=t};
+const mode=()=>say((KEY?'AI modeler ready: describe anything to build.':'Offline shapes only (cone, cube, sphere, human, armor, rocket). Add an AI key to build anything.')+' Press Start camera for hand control.');
+mode();
+$('#keyBtn').onclick=()=>{const b=$('#keybox');b.style.display=b.style.display==='flex'?'none':'flex';$('#key').value=KEY};
+$('#keysave').onclick=()=>{KEY=$('#key').value.trim();lsSet('holo_key',KEY);$('#keybox').style.display='none';mode()};
+
+$('#help').onclick=()=>{const o=$('#guide').classList.toggle('open');$('#help').setAttribute('aria-expanded',o)};
+const SYS=`You are a 3D hologram modeler. Convert the user's request into ONE JSON object and nothing else (no prose, no code fences):
+{"name":string,"parts":[{"shape":"box|sphere|cylinder|cone|torus","size":[...],"pos":[x,y,z],"rot":[x,y,z],"mirror":boolean,"seg":integer}]}
+size: box [width,height,depth]; sphere [radius]; cylinder [radiusTop,radiusBottom,height]; cone [radius,height]; torus [majorRadius,tubeRadius].
+Rules: y is up, the front faces +z, rot is in degrees, the whole model is about 2 units tall and centred near the origin. mirror:true duplicates the part across the x=0 plane, so use it for symmetric pairs (arms, legs, wings, shoulder pads) and give only the +x side. seg (optional, 3 to 32) sets radial segments: use 3 or 4 for pyramids, 6 for hexagons, default 12.
+Use 15 to 80 parts. Build recognisable proportions and structure. People need head, neck, torso, pelvis, arms with hands and legs with feet. Armor adds helmet, faceplate, chest plate, shoulder pads, gauntlets, boots and a chest reactor.`;
+
+async function askAI(prompt){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:6000,system:SYS,messages:[{role:'user',content:prompt}]})});
+  const j=await r.json();
+  if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  const m=(j.content||[]).map(c=>c.text||'').join('').match(/\{[\s\S]*\}/);
+  if(!m)throw new Error('the AI did not return a model');
+  return JSON.parse(m[0]);
+}
+
+const edgeHolo=g=>{const o=new THREE.Group();o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),LM()),new THREE.Points(g,PM()));return o};
+function buildSpec(spec){
+  const outer=new THREE.Group(),inner=new THREE.Group(),parts=[],D=Math.PI/180;
+  outer.add(inner);
+  const n=v=>Number.isFinite(+v)?+v:0;
+  const sz=(a,i,d)=>{const v=+(a||[])[i];return Number.isFinite(v)?Math.max(.01,Math.min(10,v)):d};
+  const add=(p,mir)=>{
+    const s=p.size,seg=Math.max(3,Math.min(32,(p.seg|0)||12));let g;
+    switch(p.shape){
+      case 'box':g=new THREE.BoxGeometry(sz(s,0,1),sz(s,1,1),sz(s,2,1));break;
+      case 'sphere':g=new THREE.SphereGeometry(sz(s,0,.5),12,8);break;
+      case 'cylinder':g=new THREE.CylinderGeometry(sz(s,0,.5),sz(s,1,.5),sz(s,2,1),seg);break;
+      case 'cone':g=new THREE.ConeGeometry(sz(s,0,.5),sz(s,1,1),seg);break;
+      case 'torus':g=new THREE.TorusGeometry(sz(s,0,.5),sz(s,1,.1),8,24);break;
+      default:return}
+    const o=p.shape==='box'?edgeHolo(g):holo(g),q=p.pos||[0,0,0],r=p.rot||[0,0,0],m=mir?-1:1;
+    o.position.set(n(q[0])*m,n(q[1]),n(q[2]));
+    o.rotation.set(n(r[0])*D,n(r[1])*D*m,n(r[2])*D*m);
+    o.visible=false;inner.add(o);parts.push(o)};
+  (Array.isArray(spec.parts)?spec.parts:[]).slice(0,120).forEach(p=>{if(!p)return;add(p,false);if(p.mirror)add(p,true)});
+  if(!parts.length)throw new Error('the model had no usable parts');
+  inner.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(inner),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),f=2.4/Math.max(z.x,z.y,z.z,.01);
+  inner.scale.setScalar(f);inner.position.copy(c).multiplyScalar(-f);
+  parts.sort((a,b)=>a.position.y-b.position.y);
+  let i=0;const t=setInterval(()=>{for(let k=0;k<2&&i<parts.length;k++)parts[i++].visible=true;if(i>=parts.length)clearInterval(t)},30);
+  return outer;
+}
+
+/* offline shape library (same part format the AI uses) */
+const PT=(shape,size,pos,rot,mirror,seg)=>({shape,size,pos,rot,mirror,seg});
+const HUMAN=()=>[
+  PT('sphere',[.14],[0,.86,0]),PT('cylinder',[.05,.06,.1],[0,.72,0]),
+  PT('box',[.46,.3,.24],[0,.52,0]),PT('box',[.36,.22,.2],[0,.28,0]),PT('box',[.4,.16,.22],[0,.1,0]),
+  PT('sphere',[.07],[.26,.62,0],0,1),
+  PT('cylinder',[.06,.05,.3],[.31,.45,0],[0,0,6],1),PT('cylinder',[.05,.04,.28],[.36,.17,0],[0,0,4],1),PT('sphere',[.045],[.38,0,0],0,1),
+  PT('cylinder',[.09,.07,.4],[.11,-.14,0],0,1),PT('cylinder',[.07,.05,.4],[.11,-.54,0],0,1),PT('box',[.09,.06,.22],[.11,-.77,.05],0,1)];
+const ARMOR=()=>HUMAN().concat([
+  PT('sphere',[.17],[0,.87,0]),PT('box',[.22,.2,.08],[0,.85,.12]),
+  PT('box',[.52,.34,.3],[0,.52,0]),PT('torus',[.06,.015],[0,.52,.16]),
+  PT('sphere',[.11],[.29,.64,0],0,1),PT('cylinder',[.07,.08,.16],[.37,.12,0],[0,0,4],1),
+  PT('cylinder',[.03,.03,.02],[.38,-.02,.07],[90,0,0],1),PT('sphere',[.08],[.11,-.34,.05],0,1),
+  PT('box',[.14,.14,.28],[.11,-.78,.06],0,1),PT('box',[.3,.06,.22],[0,.3,.02])]);
+const ROCKET=()=>[PT('cylinder',[.25,.25,1.2],[0,0,0]),PT('cone',[.25,.5],[0,.85,0]),PT('cylinder',[.18,.3,.2],[0,-.7,0]),
+  PT('box',[.04,.4,.3],[.3,-.4,0],[0,0,-15],1),PT('box',[.3,.4,.04],[0,-.4,.3]),PT('box',[.3,.4,.04],[0,-.4,-.3]),PT('sphere',[.1],[0,.3,.22])];
+const LOCAL=[
+  [/armou?r|suit|iron ?man/,'Armor',ARMOR],[/human|body|person|anatomy|\bman\b/,'Human body',HUMAN],[/rocket|missile/,'Rocket',ROCKET],
+  [/pyramid/,'Pyramid',()=>[PT('cone',[.9,1.2],[0,0,0],[0,45,0],0,4)]],[/cone/,'Cone',()=>[PT('cone',[.8,1.6],[0,0,0])]],
+  [/cube|box/,'Cube',()=>[PT('box',[1.2,1.2,1.2],[0,0,0])]],[/sphere|ball/,'Sphere',()=>[PT('sphere',[.9],[0,0,0])]],
+  [/cylinder|tube/,'Cylinder',()=>[PT('cylinder',[.6,.6,1.6],[0,0,0])]],[/torus|donut|ring/,'Torus',()=>[PT('torus',[.8,.25],[0,0,0])]]];
+
+async function create(text){
+  const q=(text||'').trim();if(!q)return;
+  $('#go').disabled=true;let btn=null,name='';
+  try{
+    let spec;
+    if(KEY){say('Designing “'+q+'”…');spec=await askAI(q)}
+    else{const m=LOCAL.find(l=>l[0].test(q.toLowerCase()));
+      if(!m){say('Offline mode knows: cone, cube, sphere, cylinder, pyramid, torus, human body, armor, rocket. Add an AI key to build anything.');return}
+      spec={name:m[1],parts:m[2]()}}
+    const base=String(spec.name||q).slice(0,24);name=base;let k=2;while(MODELS[name])name=base+' '+k++;
+    MODELS[name]=()=>buildSpec(spec);
+    btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>show(name);$('#models').append(btn);
+    show(name);say('Hologram ready: '+name+'. Pinch to rotate it.');
+  }catch(e){if(btn)btn.remove();if(name)delete MODELS[name];say('Could not build that: '+(e.message||e))}
+  finally{$('#go').disabled=false}
+}
+$('#cmd').onsubmit=e=>{e.preventDefault();create($('#prompt').value);$('#prompt').value=''};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR)$('#mic').onclick=()=>{try{const r=new SR();r.lang='en-US';r.onresult=e=>create(e.results[0][0].transcript);r.onerror=()=>say('Microphone unavailable.');r.start();say('Listening…')}catch(e){say('Microphone unavailable.')}};
+else $('#mic').style.display='none';
+
+/* motion state */
+const tgt={x:.3,y:0,z:0},rot={x:.3,y:0,z:0};let tsc=1,sc=1,idle=true;
+(function loop(){
+  if(idle)tgt.y+=.004;
+  for(const k of ['x','y','z'])rot[k]+=(tgt[k]-rot[k])*.2;
+  sc+=(tsc-sc)*.2;
+  obj.rotation.set(rot.x,rot.y,rot.z);obj.scale.setScalar(sc);
+  R.render(S,C);requestAnimationFrame(loop)})();
+
+/* mouse and touch: drag rotates, wheel or two fingers zoom and roll */
+const ptrs=new Map();let pd=0,pa=0;
+addEventListener('pointerdown',e=>{if(e.target.closest('.hud'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);idle=false;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pa=Math.atan2(b[1]-a[1],b[0]-a[0])}});
+addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  if(ptrs.size===1){tgt.y+=(e.clientX-p[0])*.01;tgt.x+=(e.clientY-p[1])*.01}
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),g=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    if(pd)tsc=Math.min(3.5,Math.max(.3,tsc*d/pd));let da=g-pa;if(da>Math.PI)da-=6.283;if(da<-Math.PI)da+=6.283;tgt.z-=da;pd=d;pa=g}});
+const up=e=>{ptrs.delete(e.pointerId);pd=0;if(!ptrs.size&&!handsOn)idle=true};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('wheel',e=>{tsc=Math.min(3.5,Math.max(.3,tsc*(e.deltaY<0?1.08:.92)))},{passive:true});
+
+/* hand tracking */
+let handsOn=false,prev=null,lastFist=0;
+const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const pinch=l=>d(l[4],l[8])/d(l[0],l[9])<.38;
+const fist=l=>[8,12,16,20].every(i=>d(l[i],l[0])<d(l[i-2],l[0]));
+const CH=[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
+const mx=p=>[(1-p.x)*hc.width,p.y*hc.height];
+
+function onResults(r){
+  const L=r.multiHandLandmarks||[];
+  hx.clearRect(0,0,hc.width,hc.height);
+  L.forEach(l=>{
+    const pn=pinch(l);
+    hx.strokeStyle='rgba(94,231,255,.8)';hx.lineWidth=2;
+    CH.forEach(c=>{hx.beginPath();c.forEach((i,k)=>{const[x,y]=mx(l[i]);k?hx.lineTo(x,y):hx.moveTo(x,y)});hx.stroke()});
+    l.forEach((p,i)=>{const[x,y]=mx(p);hx.fillStyle=pn&&(i===4||i===8)?'#ffb938':'#5ee7ff';hx.beginPath();hx.arc(x,y,pn&&(i===4||i===8)?7:3,0,6.283);hx.fill()});
+  });
+  const P=L.filter(pinch);
+  let label='Hands detected: '+L.length;
+  idle=P.length===0&&!ptrs.size;
+  if(P.length===1){
+    const l=P[0],x=1-(l[4].x+l[8].x)/2,y=(l[4].y+l[8].y)/2;
+    if(prev&&prev.k===1){tgt.y+=(x-prev.x)*7;tgt.x+=(y-prev.y)*7}
+    prev={k:1,x,y};label='GRAB · rotating';
+  }else if(P.length===2){
+    const[a,b]=P.map(l=>({x:1-(l[4].x+l[8].x)/2,y:(l[4].y+l[8].y)/2}));
+    const dist=Math.hypot(a.x-b.x,(a.y-b.y)*innerHeight/innerWidth),ang=Math.atan2(b.y-a.y,b.x-a.x);
+    if(prev&&prev.k===2){tsc=Math.min(3.5,Math.max(.3,tsc*dist/prev.dist));let da=ang-prev.ang;if(da>Math.PI)da-=6.283;if(da<-Math.PI)da+=6.283;tgt.z-=da}
+    prev={k:2,dist,ang};label='TWO-HAND · zoom and roll';
+  }else prev=null;
+  if(!P.length&&L.some(fist)){label='FIST';if(performance.now()-lastFist>1500){lastFist=performance.now();next()}}
+  if(!L.length)label='No hands in view';
+  $('#gest').textContent=label;
+}
+
+$('#start').onclick=async()=>{
+  const st=$('#st'),v=$('#cam');
+  if(typeof Hands==='undefined'){st.textContent='Hand-tracking library did not load. Check your internet connection.';return}
+  try{
+    st.textContent='Requesting camera…';
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:innerHeight>innerWidth?480:640},height:{ideal:innerHeight>innerWidth?640:480},facingMode:'user'},audio:false});
+    await v.play();
+    const h=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    h.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    h.onResults(onResults);
+    st.textContent='Loading hand model (first run takes a few seconds)…';
+    await h.initialize();
+    handsOn=true;$('#start').style.display='none';st.textContent='Tracking live. Show your hand to the camera.';
+    (async function feed(){if(v.readyState>=2)await h.send({image:v});requestAnimationFrame(feed)})();
+  }catch(e){st.textContent='Camera or model unavailable: '+(e.message||e)+'. If you opened this file directly, try serving it from localhost (see notes). Mouse controls still work.'}
+};
+</script>
+</body>
+</html>
